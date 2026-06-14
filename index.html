@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Obsidian 進階日常三用法</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/night.css" />
+  <script src="https://cdn.jsdelivr.net/npm/wordcloud@1.2.2/src/wordcloud2.min.js"></script>
+  <style>
+    /* === 全域變數 === */
+    :root {
+      --accent:  #e8643a;
+      --accent2: #4fc3f7;
+      --success: #81c784;
+      --warn:    #ffb74d;
+      --purple:  #ce93d8;
+    }
+    .reveal { font-family: 'Segoe UI', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; }
+    .reveal h1, .reveal h2, .reveal h3 {
+      font-family: inherit; font-weight: 700; letter-spacing: -0.02em;
+    }
+    .reveal h1 { font-size: 2.1em; }
+    .reveal h2 { font-size: 1.45em; color: var(--accent2); }
+    .reveal h3 { font-size: 0.9em; color: var(--accent2); }
+    .reveal .progress { color: var(--accent); }
+    .reveal .slide-number { background: rgba(0,0,0,0.4); }
+
+    /* 全域深色漸層底（取代 AI 底圖，維持自包含） */
+    .reveal-viewport {
+      background:
+        radial-gradient(1200px 700px at 15% 8%, rgba(79,195,247,0.10), transparent 60%),
+        radial-gradient(1000px 600px at 85% 92%, rgba(232,100,58,0.10), transparent 60%),
+        linear-gradient(160deg, #0d1117 0%, #141826 55%, #1a1a2e 100%);
+    }
+
+    .muted { color:#9aa4b2; }
+    .small { font-size:0.46em; }
+    .xsmall { font-size:0.38em; }
+    .accent  { color:var(--accent); }
+    .accent2 { color:var(--accent2); }
+    .pill {
+      display:inline-block; padding:3px 12px; border-radius:14px; font-size:0.34em;
+      font-weight:700; letter-spacing:0.05em; background:rgba(79,195,247,0.15);
+      color:var(--accent2); border:1px solid rgba(79,195,247,0.3);
+    }
+    kbd {
+      display:inline-block; padding:2px 9px; border-radius:6px; font-size:0.85em;
+      background:#222a3a; border:1px solid #3a4660; border-bottom-width:3px;
+      color:#e6edf3; font-family:'Consolas',monospace; margin:0 1px;
+    }
+    .code {
+      font-family:'Consolas',monospace; background:rgba(255,255,255,0.07);
+      padding:2px 8px; border-radius:6px; color:var(--accent2); font-size:0.92em;
+    }
+
+    /* === 封面 === */
+    .title-slide { text-align:center; }
+    .title-slide .tag {
+      display:inline-block; background:var(--accent); color:#fff; padding:5px 16px;
+      border-radius:20px; font-size:0.5em; letter-spacing:0.08em; margin-bottom:0.9em; font-weight:600;
+    }
+    .title-slide .subtitle { font-size:0.7em; color:#aaa; margin-top:0.6em; }
+    .title-slide .author { margin-top:2em; font-size:0.45em; color:#888; }
+
+    /* === 引導小卡 === */
+    .lead-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:1em; }
+    .lead-card {
+      background:rgba(255,255,255,0.05); border-radius:14px; padding:22px 16px; text-align:center;
+      border:1px solid rgba(255,255,255,0.08); transition:transform .2s, border-color .2s;
+    }
+    .lead-card:hover { transform:translateY(-4px); border-color:var(--accent2); }
+    .lead-card .ln { font-size:1.5em; font-weight:800; color:var(--accent); }
+    .lead-card .lt { font-size:0.5em; font-weight:700; color:var(--accent2); margin:8px 0 6px; }
+    .lead-card .ld { font-size:0.38em; color:#bbb; line-height:1.7; }
+    .lead-card svg { width:42px; height:42px; }
+
+    /* === Guess-First 翻牌 === */
+    .guess-box {
+      max-width:780px; margin:0.6em auto 0; perspective:1400px;
+    }
+    .guess-card {
+      position:relative; min-height:170px; cursor:pointer; transition:transform .6s; transform-style:preserve-3d;
+    }
+    .guess-card.flipped { transform:rotateY(180deg); }
+    .guess-face {
+      position:absolute; inset:0; backface-visibility:hidden; border-radius:14px;
+      padding:24px 28px; display:flex; flex-direction:column; justify-content:center;
+    }
+    .guess-front {
+      background:rgba(255,183,77,0.10); border:1px solid rgba(255,183,77,0.4);
+    }
+    .guess-front .gq { font-size:0.6em; color:var(--warn); font-weight:700; margin-bottom:10px; }
+    .guess-front .gh { font-size:0.42em; color:#cbd3df; line-height:1.7; }
+    .guess-front .tap { font-size:0.34em; color:#8893a5; margin-top:14px; }
+    .guess-back {
+      background:rgba(79,195,247,0.10); border:1px solid rgba(79,195,247,0.4); transform:rotateY(180deg);
+    }
+    .guess-back .ga { font-size:0.42em; color:#e6edf3; line-height:1.75; text-align:left; }
+    .guess-back .gt { font-size:0.5em; color:var(--success); font-weight:700; margin-bottom:8px; }
+
+    /* === 模擬 Obsidian 視窗 === */
+    .mock-win {
+      display:grid; grid-template-columns:236px 1fr; gap:0; border-radius:12px; overflow:hidden;
+      border:1px solid rgba(255,255,255,0.12); height:392px; background:#10141f; margin-top:0.5em;
+      box-shadow:0 14px 40px rgba(0,0,0,0.45);
+    }
+    .mock-side { background:#161b29; padding:14px 10px; border-right:1px solid rgba(255,255,255,0.07); overflow-y:auto; }
+    .mock-side .sh {
+      font-size:0.3em; color:#7d8aa3; font-weight:700; letter-spacing:0.08em;
+      text-transform:uppercase; margin:4px 6px 10px; display:flex; align-items:center; gap:6px;
+    }
+    .bm-item {
+      display:flex; align-items:center; gap:9px; padding:9px 10px; border-radius:8px;
+      font-size:0.36em; color:#c2cbdb; cursor:pointer; margin-bottom:4px; transition:background .15s, color .15s;
+      border:1px solid transparent;
+    }
+    .bm-item:hover { background:rgba(79,195,247,0.10); color:#fff; }
+    .bm-item.active { background:rgba(79,195,247,0.16); color:#fff; border-color:rgba(79,195,247,0.4); }
+    .bm-item svg { width:15px; height:15px; flex:0 0 15px; opacity:.85; }
+    .mock-main { padding:22px 26px; overflow-y:auto; text-align:left; }
+    .mock-main .mt { font-size:0.5em; color:var(--accent2); font-weight:700; margin-bottom:4px; }
+    .mock-main .mmeta { font-size:0.3em; color:#6f7b91; margin-bottom:14px; }
+    .mock-main .mbody { font-size:0.36em; color:#cbd3df; line-height:1.8; }
+    .mock-main .mbody li { margin-bottom:5px; }
+
+    /* === 搜尋互動 === */
+    .search-wrap { max-width:880px; margin:0.4em auto 0; text-align:left; }
+    .search-bar {
+      display:flex; align-items:center; gap:10px; background:#161b29; border:1px solid rgba(79,195,247,0.3);
+      border-radius:12px; padding:11px 16px; margin-bottom:14px;
+    }
+    .search-bar svg { width:20px; height:20px; opacity:.7; }
+    .search-bar .sq { font-family:'Consolas',monospace; font-size:0.46em; color:var(--accent2); flex:1; }
+    .search-bar .sq.empty { color:#5d6678; }
+    .chip-row { display:flex; flex-wrap:wrap; gap:9px; margin-bottom:14px; }
+    .chip {
+      font-family:'Consolas',monospace; font-size:0.36em; padding:7px 13px; border-radius:18px;
+      background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); color:#c2cbdb;
+      cursor:pointer; transition:all .15s;
+    }
+    .chip:hover { border-color:var(--accent2); color:#fff; }
+    .chip.active { background:var(--accent2); color:#0d1117; border-color:var(--accent2); font-weight:700; }
+    .pin-chip { border-color:rgba(232,100,58,0.5); color:var(--accent); }
+    .pin-chip:hover { background:var(--accent); color:#0d1117; }
+    .result-box {
+      background:#10141f; border:1px solid rgba(255,255,255,0.1); border-radius:12px;
+      min-height:150px; padding:8px; transition:opacity .25s;
+    }
+    .res-row {
+      display:flex; align-items:center; gap:11px; padding:9px 12px; border-radius:8px;
+      font-size:0.36em; color:#cbd3df; border-bottom:1px solid rgba(255,255,255,0.05);
+    }
+    .res-row:last-child { border-bottom:none; }
+    .res-row .rtag {
+      font-family:'Consolas',monospace; font-size:0.82em; padding:2px 8px; border-radius:10px;
+      background:rgba(206,147,216,0.18); color:var(--purple);
+    }
+    .res-row .rpath { margin-left:auto; font-size:0.78em; color:#6f7b91; }
+    .res-empty { color:#5d6678; font-size:0.4em; text-align:center; padding:40px 0; }
+    .saved-row { margin-top:12px; font-size:0.36em; color:#9aa4b2; min-height:24px; }
+    .saved-tag {
+      display:inline-flex; align-items:center; gap:5px; font-family:'Consolas',monospace;
+      font-size:0.92em; padding:3px 9px; border-radius:12px; margin:0 5px 5px 0;
+      background:rgba(232,100,58,0.14); color:var(--accent); border:1px solid rgba(232,100,58,0.35);
+    }
+
+    /* === 滑桿對比 VIZ === */
+    .viz-stage {
+      position:relative; height:360px; border-radius:14px; overflow:hidden;
+      border:1px solid rgba(255,255,255,0.1); margin-top:0.4em;
+    }
+    .viz-pane { position:absolute; inset:0; padding:22px 26px; text-align:left; overflow:hidden; }
+    .viz-before { background:#12131a; }
+    .viz-before .wall {
+      font-size:0.3em; line-height:1.55; column-count:2; column-gap:22px; color:#69728a;
+    }
+    .viz-after { background:#101622; clip-path:inset(0 100% 0 0); }
+    .viz-after .ol-title { font-size:0.46em; color:var(--accent2); font-weight:700; margin-bottom:14px; }
+    .viz-after .ol-item {
+      font-size:0.4em; padding:8px 12px; margin-bottom:7px; border-radius:8px; color:#cbd3df;
+      background:rgba(79,195,247,0.08); border-left:3px solid var(--accent2); cursor:pointer;
+    }
+    .viz-after .ol-item.sub { margin-left:22px; font-size:0.36em; opacity:.85; border-left-color:var(--purple); }
+    .viz-label {
+      position:absolute; top:12px; padding:5px 12px; border-radius:8px; font-size:0.32em;
+      font-weight:700; z-index:4; backdrop-filter:blur(4px);
+    }
+    .viz-label.l { left:14px; background:rgba(255,183,77,0.2); color:var(--warn); }
+    .viz-label.r { right:14px; background:rgba(79,195,247,0.2); color:var(--accent2); }
+    .viz-divider {
+      position:absolute; top:0; left:0; width:3px; height:100%; z-index:5; pointer-events:none;
+      background:linear-gradient(to bottom,transparent,var(--accent2),transparent);
+      box-shadow:0 0 12px var(--accent2);
+    }
+    .viz-slider {
+      -webkit-appearance:none; appearance:none; width:90%; margin:18px auto 0; display:block; height:6px;
+      border-radius:3px; background:linear-gradient(to right,var(--warn),var(--accent2)); outline:none;
+    }
+    .viz-slider::-webkit-slider-thumb {
+      -webkit-appearance:none; width:22px; height:22px; border-radius:50%; background:#fff;
+      border:3px solid var(--accent2); cursor:pointer; box-shadow:0 0 10px rgba(79,195,247,0.8);
+    }
+    .viz-hint { font-size:0.34em; color:#8893a5; margin-top:8px; }
+
+    /* === 懸停預覽 === */
+    .hover-demo { margin-top:14px; font-size:0.44em; color:#cbd3df; position:relative; display:inline-block; }
+    .hover-link {
+      color:var(--accent2); border-bottom:1px dashed var(--accent2); cursor:pointer; position:relative;
+    }
+    .hover-pop {
+      position:absolute; bottom:140%; left:50%; transform:translateX(-50%) scale(.9);
+      width:300px; background:#161b29; border:1px solid rgba(79,195,247,0.4); border-radius:10px;
+      padding:14px 16px; text-align:left; opacity:0; pointer-events:none; transition:all .2s; z-index:20;
+      box-shadow:0 12px 30px rgba(0,0,0,0.5);
+    }
+    .hover-link:hover .hover-pop { opacity:1; transform:translateX(-50%) scale(1); }
+    .hover-pop .hpt { font-size:0.7em; color:var(--accent2); font-weight:700; margin-bottom:6px; }
+    .hover-pop .hpb { font-size:0.6em; color:#bbb; line-height:1.6; }
+
+    /* === 對比 / 避開三招 === */
+    .avoid-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:0.5em; }
+    .avoid-card {
+      background:rgba(255,77,87,0.07); border:1px solid rgba(255,77,87,0.28); border-radius:12px;
+      padding:18px 16px; text-align:left;
+    }
+    .avoid-card .at { font-size:0.5em; color:#ff8a93; font-weight:700; margin-bottom:8px; }
+    .avoid-card .ad { font-size:0.36em; color:#cbd3df; line-height:1.7; }
+    .safe-box {
+      margin-top:18px; background:rgba(129,199,132,0.1); border:1px solid rgba(129,199,132,0.35);
+      border-radius:12px; padding:16px 20px; font-size:0.42em; color:#d6e5d7; line-height:1.7; text-align:left;
+    }
+
+    /* === 結尾總表 + 清單 === */
+    .sum-table { width:100%; border-collapse:collapse; margin-top:0.4em; font-size:0.4em; }
+    .sum-table th, .sum-table td { padding:10px 14px; text-align:left; border-bottom:1px solid rgba(255,255,255,0.08); }
+    .sum-table th { color:var(--accent2); font-size:0.95em; }
+    .sum-table td .uname { color:var(--accent); font-weight:700; }
+    .checklist { max-width:560px; margin:0.6em auto 0; text-align:left; }
+    .chk-item {
+      display:flex; align-items:center; gap:14px; background:rgba(255,255,255,0.05);
+      border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:13px 18px; margin-bottom:11px;
+      font-size:0.46em; color:#cbd3df; cursor:pointer; transition:all .18s;
+    }
+    .chk-item:hover { border-color:var(--accent2); }
+    .chk-item .box {
+      flex:0 0 26px; height:26px; border-radius:7px; border:2px solid rgba(255,255,255,0.3);
+      display:flex; align-items:center; justify-content:center; font-size:0.8em; transition:all .18s;
+    }
+    .chk-item.done { background:rgba(129,199,132,0.12); border-color:var(--success); }
+    .chk-item.done .box { background:var(--success); border-color:var(--success); color:#0d1117; }
+    .chk-item.done .lbl { color:#fff; text-decoration:line-through; text-decoration-color:rgba(255,255,255,0.4); }
+    .chk-done-msg {
+      text-align:center; font-size:0.5em; color:var(--success); font-weight:700; margin-top:10px;
+      opacity:0; transition:opacity .4s;
+    }
+    .chk-done-msg.show { opacity:1; }
+
+    /* === 投票（Firebase） === */
+    .poll-wrap { max-width:680px; margin:0.6em auto 0; }
+
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.55;} }
+    .live-badge {
+      display:inline-block; background:#ff4757; color:#fff; padding:2px 9px; border-radius:11px;
+      font-size:0.6em; font-weight:700; animation:pulse 1.5s infinite; vertical-align:middle;
+    }
+  </style>
+</head>
+<body>
+<div class="reveal">
+  <div class="slides">
+
+    <!-- 1. 封面 -->
+    <section data-background-gradient="radial-gradient(900px 600px at 50% 30%, rgba(79,195,247,0.18), transparent 60%), linear-gradient(160deg,#0d1117,#1a1a2e)">
+      <div class="title-slide">
+        <div class="tag">StanleyBrain · Obsidian 教學</div>
+        <h1>Obsidian 進階日常三用法</h1>
+        <h2 style="color:var(--accent); margin-top:0.2em;">把第二大腦從「會用」升級到「順手」</h2>
+        <p class="subtitle">三招內建工具，零外掛，今天就能上手</p>
+        <p class="author">互動式簡報範本 · 用 ← → 翻頁、按 <kbd>O</kbd> 看總覽、按 <kbd>S</kbd> 看講者備忘</p>
+      </div>
+      <aside class="notes">
+        這是一份互動式教學簡報範本。重點在「互動」——每招都先讓觀眾猜、再用模擬 UI 點點看。
+        開場文字雲與結尾投票走 Firebase 即時連線（需上網）；其餘互動全自包含、離線可開。
+      </aside>
+    </section>
+
+    <!-- 2. 開場文字雲（Firebase） -->
+    <section id="slide-wordcloud">
+      <h2 style="font-size:1.05em; margin-bottom:0.3em;">開場一問：你用 Obsidian 最卡的一件事？ <span class="live-badge">LIVE</span></h2>
+      <p class="xsmall muted" style="margin-bottom:0.5em;">手機 / 電腦打開同一個網址，輸入你的答案，文字雲即時長出來</p>
+      <div style="display:grid; grid-template-columns:240px 1fr; gap:14px; height:420px;">
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div style="background:rgba(255,255,255,0.06); border-radius:10px; padding:14px;">
+            <div style="font-size:0.36em; color:var(--accent2); font-weight:700; margin-bottom:8px;">輸入你的答案</div>
+            <input id="wc-input" type="text" placeholder="例如：找不到舊筆記" maxlength="20"
+              style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid rgba(79,195,247,0.3);
+                     background:rgba(255,255,255,0.08); color:#fff; font-size:13px; box-sizing:border-box;
+                     font-family:inherit; outline:none;" />
+            <button id="wc-btn"
+              style="width:100%; margin-top:8px; padding:9px; background:var(--accent2); color:#0d1117;
+                     border:none; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer;">送出 ↵</button>
+          </div>
+          <div style="background:rgba(255,255,255,0.06); border-radius:10px; padding:14px; flex:1; overflow:hidden; display:flex; flex-direction:column;">
+            <div style="font-size:0.36em; color:var(--accent2); font-weight:700; margin-bottom:8px;">熱門答案</div>
+            <div id="wc-list" style="font-size:0.32em; overflow-y:auto; flex:1; color:#ccc;"></div>
+            <div style="margin-top:8px; font-size:0.3em; color:#666; border-top:1px solid rgba(255,255,255,0.08); padding-top:6px;">
+              總提交：<span id="wc-total" style="color:var(--accent); font-weight:700;">0</span>
+              不同答案：<span id="wc-unique" style="color:var(--accent2); font-weight:700;">0</span>
+            </div>
+          </div>
+        </div>
+        <div style="background:rgba(255,255,255,0.04); border-radius:12px; overflow:hidden; position:relative; border:1px solid rgba(255,255,255,0.07);">
+          <canvas id="wc-canvas" style="width:100%; height:100%; display:block;"></canvas>
+          <div id="wc-empty" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+                                     color:#444; font-size:0.42em; text-align:center; pointer-events:none; line-height:2;">
+            輸入第一個答案<br>文字雲就會出現 ✨
+          </div>
+        </div>
+      </div>
+      <aside class="notes">破冰用。讓大家先把痛點倒出來，後面三招正好對應常見痛點：找不到入口→書籤、盤點不動態→儲存搜尋、長文讀不完→大綱掃讀。</aside>
+    </section>
+
+    <!-- 3. 哲學頁（翻牌） -->
+    <section>
+      <h2>先對齊一句話：Obsidian 在我們系統裡是什麼？</h2>
+      <div class="guess-box">
+        <div class="guess-card" onclick="this.classList.toggle('flipped')">
+          <div class="guess-face guess-front">
+            <div class="gq">🤔 先猜：在 StanleyBrain 裡，Obsidian 的角色是？</div>
+            <div class="gh">它是拿來「寫」的、還是拿來「讀」的？這個定位決定了我們該學哪些功能、又該刻意不碰哪些。</div>
+            <div class="tap">▸ 點一下翻牌看答案</div>
+          </div>
+          <div class="guess-face guess-back">
+            <div class="gt">✓ Obsidian = 眼睛（讀層）；AI / CLI = 大腦（寫層）</div>
+            <div class="ga">
+              編譯、書寫、自動化交給 AI；Obsidian 專心當「閱讀 + 搜尋 + 關聯」的介面。<br>
+              衍生鐵則：<b>只用內建功能、不裝第三方外掛</b>。今天三招全部踩在這條線上。
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="xsmall muted" style="margin-top:1em;">這是「先猜再看」——我們系統的學習科學底層（S5 Guess-First）。先出力回想，記得最牢。</p>
+      <aside class="notes">這頁用翻牌示範整份簡報的互動哲學：先讓你猜，再揭曉。後面每一招都這樣。</aside>
+    </section>
+
+    <!-- 4. 回顧地基 -->
+    <section>
+      <h2>地基回顧：我們已經教過的（讀層四課）</h2>
+      <div class="lead-grid" style="grid-template-columns:repeat(4,1fr); margin-top:0.6em;">
+        <div class="lead-card fragment"><div class="ln">L1</div><div class="lt">導航 / 閱讀</div><div class="ld">分頁、閱讀模式、<kbd>Ctrl</kbd> 懸停預覽連結</div></div>
+        <div class="lead-card fragment"><div class="ln">L2</div><div class="lt">三層搜尋</div><div class="ld">快速切換、全文、進階語法 <span class="code">path: file: tag:</span></div></div>
+        <div class="lead-card fragment"><div class="ln">L3</div><div class="lt">關聯圖</div><div class="ld">全域 / 局部圖、反向連結、找孤兒筆記</div></div>
+        <div class="lead-card fragment"><div class="ln">L4</div><div class="lt">收件匣</div><div class="ld">StanleyInbox 手機收集 → 週末歸檔</div></div>
+      </div>
+      <div class="fragment" style="margin-top:18px; background:rgba(255,255,255,0.04); border-radius:12px; padding:14px 20px; font-size:0.4em; color:#cbd3df; line-height:1.7;">
+        <b class="accent2">雙 Vault：</b>
+        <span class="code">StanleyBrain</span>（git 同步、本體）　＋
+        <span class="code">StanleyInbox</span>（Obsidian Sync、手機收集、看板＋Tasks）
+      </div>
+      <p class="fragment small muted" style="margin-top:14px;">今天這三招，全部接在這個地基上往「順手」推一步。</p>
+      <aside class="notes">快速帶過，喚起記憶即可。重點放在後面三招新東西。</aside>
+    </section>
+
+    <!-- 5. 三招總覽 -->
+    <section data-background-gradient="linear-gradient(160deg,#0d1117,#161826)">
+      <h2 style="margin-bottom:0.3em;">今天三招——都內建、都讀層、都每天用</h2>
+      <div class="lead-grid">
+        <div class="lead-card fragment">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#e8643a" stroke-width="1.8"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/></svg>
+          <div class="lt">① 書籤面板</div>
+          <div class="ld">每日工作集<br>一鍵啟動列</div>
+        </div>
+        <div class="lead-card fragment">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#4fc3f7" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <div class="lt">② 儲存搜尋</div>
+          <div class="ld">內建版<br>動態儀表板</div>
+        </div>
+        <div class="lead-card fragment">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#81c784" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          <div class="lt">③ 大綱 + 預覽</div>
+          <div class="ld">AI 長文的<br>主管掃讀層</div>
+        </div>
+      </div>
+      <p class="fragment small muted" style="margin-top:1.2em;">接下來每一招：先猜 → 模擬點點看 → 怎麼做。</p>
+    </section>
+
+    <!-- 6. 用法1 標題 + Guess -->
+    <section>
+      <span class="pill">用法 ①</span>
+      <h2 style="margin-top:0.3em;">書籤面板：你的「每日工作集」一鍵啟動列</h2>
+      <p class="small muted" style="margin-bottom:0.4em;">痛點：每次開 vault 都從資料夾樹一層層翻，前 10 秒就被磨掉耐心。</p>
+      <div class="guess-box">
+        <div class="guess-card" onclick="this.classList.toggle('flipped')">
+          <div class="guess-face guess-front">
+            <div class="gq">🤔 先猜：不裝外掛，能不能讓「每天必看的檔案」一鍵到位？</div>
+            <div class="gh">看板、今日簡報、熱專案卡、wiki 入口⋯⋯有沒有辦法釘起來、開 vault 就在眼前？</div>
+            <div class="tap">▸ 點一下翻牌看答案</div>
+          </div>
+          <div class="guess-face guess-back">
+            <div class="gt">✓ 內建「書籤（Bookmarks）」核心外掛就是幹這個的</div>
+            <div class="ga">把檔案、資料夾、甚至搜尋釘成書籤，左欄一鍵跳。進入成本從「翻資料夾」壓到 <b>1 秒</b>。下一頁實際點點看 →</div>
+          </div>
+        </div>
+      </div>
+      <aside class="notes">先讓他猜「內建做不做得到」。多數人不知道 Bookmarks 是內建核心外掛。</aside>
+    </section>
+
+    <!-- 7. 用法1 模擬側欄互動 -->
+    <section>
+      <h3 style="margin-bottom:0.3em;">▸ 動手點：左欄書籤 = 你的工作集，點點看會跳到哪</h3>
+      <div class="mock-win">
+        <div class="mock-side">
+          <div class="sh">🔖 書籤 BOOKMARKS</div>
+          <div class="bm-item active" data-bm="kanban">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#4fc3f7" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/></svg>
+            ！週間任務看板</div>
+          <div class="bm-item" data-bm="brief">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#e8643a" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+            今日簡報</div>
+          <div class="bm-item" data-bm="proj">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ffb74d" stroke-width="2"><path d="M3 7h7l2 2h9v9a2 2 0 0 1-2 2H3z"/></svg>
+            專案：AI 編輯流程</div>
+          <div class="bm-item" data-bm="index">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#81c784" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+            wiki / INDEX</div>
+        </div>
+        <div class="mock-main" id="bm-main"></div>
+      </div>
+      <p class="xsmall muted" style="margin-top:12px;">怎麼做：<kbd>Ctrl</kbd>+<kbd>P</kbd> → 輸入「Bookmark」→ 加入目前檔案；左側書籤面板可拖曳排序、分組。</p>
+      <aside class="notes">讓他真的點四個書籤，感受「一鍵到位」。釘的全是我們已經設好的看板/簡報/wiki。</aside>
+    </section>
+
+    <!-- 8. 用法2 標題 + Guess -->
+    <section>
+      <span class="pill">用法 ②</span>
+      <h2 style="margin-top:0.3em;">儲存搜尋：內建版「動態儀表板」</h2>
+      <p class="small muted" style="margin-bottom:0.4em;">痛點：想看「所有待碰撞」「所有孤兒筆記」，靜態資料夾給不了動態視角。</p>
+      <div class="guess-box">
+        <div class="guess-card" onclick="this.classList.toggle('flipped')">
+          <div class="guess-face guess-front">
+            <div class="gq">🤔 先猜：不裝 Dataview，能不能有「一鍵叫出、內容自動更新」的清單？</div>
+            <div class="gh">網路上都教 Dataview 做動態看板——但我們政策不裝外掛。內建有沒有替代？</div>
+            <div class="tap">▸ 點一下翻牌看答案</div>
+          </div>
+          <div class="guess-face guess-back">
+            <div class="gt">✓ 把「搜尋」存成書籤，就是 Dataview 八成的價值、零外掛負擔</div>
+            <div class="ga">搜尋語法（你 L2 已經會）＋ 存成書籤 = 一鍵重跑的即時過濾視角。下一頁點晶片試試 →</div>
+          </div>
+        </div>
+      </div>
+      <aside class="notes">這招最貼 Stanley——他要全局＋動態盤點。也是「合規替代 Dataview」的關鍵。</aside>
+    </section>
+
+    <!-- 9. 用法2 互動搜尋框 -->
+    <section>
+      <h3 style="margin-bottom:0.3em;">▸ 動手點：選一個查詢晶片，看清單即時過濾</h3>
+      <div class="search-wrap">
+        <div class="search-bar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#4fc3f7" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <span class="sq empty" id="sq-text">點下方晶片帶入搜尋語法…</span>
+        </div>
+        <div class="chip-row">
+          <span class="chip" data-q="tag:#待碰撞">tag:#待碰撞</span>
+          <span class="chip" data-q="path:wiki line:(孤兒)">path:wiki 孤兒筆記</span>
+          <span class="chip" data-q="path:週間任務 line:(待辦)">path:週間任務 待辦</span>
+          <span class="chip pin-chip" id="pin-btn">🔖 釘成書籤</span>
+        </div>
+        <div class="result-box" id="result-box">
+          <div class="res-empty">選一個晶片，這裡會即時長出符合的筆記</div>
+        </div>
+        <div class="saved-row" id="saved-row"><span class="muted xsmall">已釘的儲存搜尋（一鍵重跑）：</span> <span id="saved-list" class="muted xsmall">（尚無）</span></div>
+      </div>
+      <p class="xsmall muted" style="margin-top:10px;">怎麼做：搜尋面板輸入語法 → 結果列右上「Save search」→ 釘成書籤；之後一鍵重跑，內容變它自動更新。</p>
+      <aside class="notes">這招本身就是「動態」，所以用動態 demo 最對味——點晶片就即時換清單，順便示範「釘成書籤」。</aside>
+    </section>
+
+    <!-- 10. 用法3 標題 + Guess -->
+    <section>
+      <span class="pill">用法 ③</span>
+      <h2 style="margin-top:0.3em;">大綱 + 懸停預覽：AI 長文的「主管掃讀層」</h2>
+      <p class="small muted" style="margin-bottom:0.4em;">痛點：AI 編譯出 6000 字長 wiki / 週報，逐行讀太慢，你只想下沉到關鍵那段。</p>
+      <div class="guess-box">
+        <div class="guess-card" onclick="this.classList.toggle('flipped')">
+          <div class="guess-face guess-front">
+            <div class="gq">🤔 先猜：怎麼 3 分鐘掃完一篇長文、只點開要的那段？</div>
+            <div class="gh">不想逐行讀。有沒有「可點目錄 + 不離頁預覽連結」的內建組合？</div>
+            <div class="tap">▸ 點一下翻牌看答案</div>
+          </div>
+          <div class="guess-face guess-back">
+            <div class="gt">✓ 大綱面板（Outline）跳章節 ＋ 頁面預覽（Page Preview）<kbd>Ctrl</kbd> 懸停</div>
+            <div class="ga">大綱當可點目錄、跳到要的章節；連結懸停不離頁看內容。掃描 + 點穴，不是逐行讀。下一頁拖滑桿感受差異 →</div>
+          </div>
+        </div>
+      </div>
+      <aside class="notes">AI 寫得多、Stanley 讀得快。要的是掃描＋點穴。</aside>
+    </section>
+
+    <!-- 11. 用法3 滑桿對比 VIZ + 懸停 -->
+    <section>
+      <h3 style="margin-bottom:0.2em;">▸ 拖滑桿：左邊逐行苦讀　→　右邊大綱掃讀</h3>
+      <div class="viz-stage">
+        <div class="viz-label l">😩 逐行讀整牆</div>
+        <div class="viz-label r">😎 大綱掃讀</div>
+        <div class="viz-pane viz-before">
+          <div class="wall">
+            數位轉型不是一次性專案而是持續演化的組織能力建構在會員經營的脈絡下訂閱經濟的核心並非折扣而是長期關係的累積與信任媒體產業面對流量紅利消退必須從成效型廣告轉向自有會員資產的深耕內容變現需要重新定義價值單位從單篇點擊轉向訂閱留存與終身價值策略落地的關鍵在於把願景拆解成可執行的階段性指標並建立跨部門的協作節奏創新商業模式往往來自跨產業的結構性類比而非同領域的線性優化AI 應用要嵌入既有工作流而非另起爐灶會員續訂率的提升需要從旅程設計推薦機制與情感連結三個層面同步施力⋯⋯（後略 5000 字）
+          </div>
+        </div>
+        <div class="viz-pane viz-after" id="viz-after">
+          <div class="ol-title">📋 大綱（可點跳章節）</div>
+          <div class="ol-item">1　數位轉型：能力建構，非一次性專案</div>
+          <div class="ol-item">2　會員經營：訂閱經濟＝長期關係</div>
+          <div class="ol-item sub">2.1　續訂率的三個施力點</div>
+          <div class="ol-item">3　媒體變現：從成效廣告轉向會員資產</div>
+          <div class="ol-item">4　策略落地：願景 → 階段指標 → 協作節奏</div>
+        </div>
+        <div class="viz-divider" id="viz-divider"></div>
+      </div>
+      <input class="viz-slider" id="viz-slider" type="range" min="0" max="100" value="0" />
+      <div class="hover-demo">
+        加碼：把游標移到這個連結
+        <span class="hover-link">[[會員續訂率碰撞草稿]]
+          <span class="hover-pop">
+            <div class="hpt">會員續訂率碰撞草稿</div>
+            <div class="hpb">核心：留存 ＞ 拉新。三施力點——旅程設計、推薦機制、情感連結。對照遊戲公會榮譽系統…</div>
+          </span>
+        </span>
+        — 不用點開，內容就浮出來（這就是 <kbd>Ctrl</kbd> 懸停預覽）。
+      </div>
+      <aside class="notes">滑桿從 0 拉到 100，整牆文字被大綱蓋掉——視覺上直接體會「掃讀 vs 苦讀」。再示範懸停預覽。</aside>
+    </section>
+
+    <!-- 12. 軍師提醒 trap -->
+    <section>
+      <h2>軍師提醒：我刻意「沒教」的三招</h2>
+      <div class="avoid-grid">
+        <div class="avoid-card fragment"><div class="at">✕ 每日筆記 Daily Notes</div><div class="ad">把 Obsidian 推回「書寫層」，跟我們「收集走手機 inbox」重疊。</div></div>
+        <div class="avoid-card fragment"><div class="at">✕ Dataview</div><div class="ad">強大但是第三方外掛，直接破「只用內建」政策。</div></div>
+        <div class="avoid-card fragment"><div class="at">✕ Templater</div><div class="ad">自動化屬於「大腦層」，那是 AI / CLI 的活，不是眼睛的活。</div></div>
+      </div>
+      <div class="safe-box fragment">
+        <b class="accent2">共同原因：</b>它們都把 Obsidian 推回「書寫 / 自動化層」，正面撞我們「Obsidian = 眼睛」的架構。<br>
+        <b style="color:var(--success)">→ 用法 ② 儲存搜尋，就是給你 Dataview 的動態感、但不違規的安全替代。</b>
+      </div>
+      <p class="xsmall muted fragment" style="margin-top:12px;">外部 AI 會無腦推 Dataview；軍師知道你家規矩不收——這是分析自家系統該勝過外部顧問的地方。</p>
+      <aside class="notes">這頁是「軍師價值」的展示：不只教做什麼，更說清楚為什麼不做某些紅牌做法。</aside>
+    </section>
+
+    <!-- 13. 結尾總表 + 行動清單 -->
+    <section>
+      <h2>三招一句話總表</h2>
+      <table class="sum-table">
+        <tr><th style="width:130px;">招式</th><th>一句話</th><th style="width:150px;">怎麼觸發</th></tr>
+        <tr><td><span class="uname">① 書籤</span></td><td>每日必看的檔案釘一排，開 vault 一鍵到位</td><td><kbd>Ctrl</kbd>+<kbd>P</kbd> Bookmark</td></tr>
+        <tr><td><span class="uname">② 儲存搜尋</span></td><td>把動態問題存成書籤＝內建版儀表板</td><td>搜尋 → Save search</td></tr>
+        <tr><td><span class="uname">③ 大綱+預覽</span></td><td>長文掃讀＋點穴，不逐行苦讀</td><td>Outline 面板 ＋ <kbd>Ctrl</kbd> 懸停</td></tr>
+      </table>
+      <h3 style="margin-top:0.8em;">今天就做一件事（點一下打勾）：</h3>
+      <div class="checklist" id="checklist">
+        <div class="chk-item" data-chk><div class="box"></div><span class="lbl">把「！週間任務看板」釘成書籤</span></div>
+        <div class="chk-item" data-chk><div class="box"></div><span class="lbl">把「今日簡報」釘成書籤</span></div>
+        <div class="chk-item" data-chk><div class="box"></div><span class="lbl">存一個 <span class="code">tag:</span> 搜尋當儀表板</span></div>
+      </div>
+      <div class="chk-done-msg" id="chk-done-msg">🎉 三件都打勾了——你的 Obsidian 今天就更順手了！</div>
+      <aside class="notes">收斂成「今天就做一件事」。打勾互動製造小小完成感，推他真的去設定。</aside>
+    </section>
+
+    <!-- 14. 結尾投票（Firebase） -->
+    <section id="slide-poll">
+      <h2>最後一票：你最想先試哪一招？ <span class="live-badge">LIVE</span></h2>
+      <p class="xsmall muted" style="margin-bottom:0.4em;">即時投票，看看大家的選擇</p>
+      <div class="poll-wrap">
+        <div id="poll-options" style="display:flex; flex-direction:column; gap:12px;"></div>
+        <div style="font-size:0.36em; color:#666; text-align:center; margin-top:0.9em;">已投票：<span id="poll-total">0</span> 人</div>
+      </div>
+      <p class="small muted" style="margin-top:1.2em;">謝謝！三招都內建、都讀層、都今天能用 —— 把第二大腦從「會用」推到「順手」。</p>
+      <aside class="notes">結尾即時投票，收一個行動意向。也讓「互動式簡報」首尾呼應（開場文字雲、結尾投票）。</aside>
+    </section>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    transition: 'slide',
+    backgroundTransition: 'fade',
+    center: true,
+    progress: true,
+    controls: true,
+    slideNumber: 'c/t',
+    plugins: [ RevealNotes ]
+  });
+
+  /* ===== 用法1：模擬書籤側欄 ===== */
+  const BM_CONTENT = {
+    kanban: `<div class="mt">！週間任務看板</div><div class="mmeta">StanleyInbox / 週間任務 · Kanban</div>
+      <div class="mbody"><b style="color:#4fc3f7;">進行中</b><ul><li>· AI 編輯流程提案（6/18 前）</li><li>· Q3 會員續訂方案</li></ul>
+      <b style="color:#ffb74d;">待辦</b><ul><li>· 廣編健檢報告</li></ul>
+      <b style="color:#81c784;">🙌 Done</b><ul><li>· 晨報排程上線 ✅</li></ul></div>`,
+    brief: `<div class="mt">今日簡報</div><div class="mmeta">StanleyInbox / 今日簡報 · 每日自動生成</div>
+      <div class="mbody">🔴 <b>今日到期</b>：AI 編輯流程提案<br>🟡 <b>即將到期</b>：廣編健檢（3 天內）<br>📅 <b>今日會議</b>：10:00 數位營運週會<br>📋 其餘任務 4 項</div>`,
+    proj: `<div class="mt">專案：AI 編輯流程</div><div class="mmeta">熱專案卡 · 連結外部檔案</div>
+      <div class="mbody">· 提案大綱 v3<br>· <span style="color:#4fc3f7;">[簡報.pptx]</span>（file:// 連結到桌面）<br>· 碰撞筆記：編輯流程 × 工廠精實生產<br>· 下一步：6/18 內部試講</div>`,
+    index: `<div class="mt">wiki / INDEX</div><div class="mmeta">StanleyBrain / wiki · 知識地圖總覽</div>
+      <div class="mbody">八大領域入口：媒體 · 會員 · 策略落地 · 數位轉型 · 創新商模 · AI 應用 · 內容變現 · 成效廣告<br><span class="muted">（點任一領域展開該主題文章群）</span></div>`
+  };
+  function setBM(key, el){
+    document.querySelectorAll('.bm-item').forEach(i=>i.classList.remove('active'));
+    if(el) el.classList.add('active');
+    const main = document.getElementById('bm-main');
+    if(main) main.innerHTML = BM_CONTENT[key] || '';
+  }
+  document.querySelectorAll('.bm-item').forEach(el=>{
+    el.addEventListener('click', ()=> setBM(el.dataset.bm, el));
+  });
+  setBM('kanban', document.querySelector('.bm-item'));
+
+  /* ===== 用法2：互動搜尋 ===== */
+  const SEARCH_RESULTS = {
+    'tag:#待碰撞': [
+      ['會員續訂率碰撞草稿','#待碰撞','wiki/會員經營'],
+      ['訂閱定價心理學','#待碰撞','wiki/創新商模'],
+      ['編輯流程 × 精實生產','#待碰撞','raw/spark'],
+    ],
+    'path:wiki line:(孤兒)': [
+      ['EdTech 教育科技初探','孤兒·無連結','wiki/EdTech'],
+      ['保險權益爭議筆記','孤兒·無連結','wiki/法律'],
+    ],
+    'path:週間任務 line:(待辦)': [
+      ['廣編健檢報告','待辦','週間任務'],
+      ['Q3 會員續訂方案','待辦','週間任務'],
+      ['集團 AI 願景簡報','待辦','週間任務'],
+    ],
+  };
+  let activeQuery = null;
+  const savedSearches = [];
+  function renderResults(q){
+    const box = document.getElementById('result-box');
+    const rows = SEARCH_RESULTS[q] || [];
+    box.style.opacity = 0;
+    setTimeout(()=>{
+      box.innerHTML = rows.map(r=>`<div class="res-row"><span class="rtag">${r[1]}</span><span>${r[0]}</span><span class="rpath">${r[2]}</span></div>`).join('')
+        || '<div class="res-empty">沒有符合的筆記</div>';
+      box.style.opacity = 1;
+    },140);
+  }
+  document.querySelectorAll('.chip[data-q]').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      document.querySelectorAll('.chip[data-q]').forEach(x=>x.classList.remove('active'));
+      c.classList.add('active');
+      activeQuery = c.dataset.q;
+      const t = document.getElementById('sq-text');
+      t.textContent = activeQuery; t.classList.remove('empty');
+      renderResults(activeQuery);
+    });
+  });
+  document.getElementById('pin-btn').addEventListener('click', ()=>{
+    if(!activeQuery || savedSearches.includes(activeQuery)) return;
+    savedSearches.push(activeQuery);
+    document.getElementById('saved-list').innerHTML =
+      savedSearches.map(q=>`<span class="saved-tag">🔖 ${q}</span>`).join('');
+  });
+
+  /* ===== 用法3：滑桿對比 ===== */
+  const slider = document.getElementById('viz-slider');
+  if(slider){
+    slider.addEventListener('input', function(){
+      const v = +this.value;
+      document.getElementById('viz-after').style.clipPath = `inset(0 ${100-v}% 0 0)`;
+      document.getElementById('viz-divider').style.left = v + '%';
+    });
+  }
+
+  /* ===== 結尾：行動清單打勾 ===== */
+  const chkItems = document.querySelectorAll('#checklist .chk-item');
+  chkItems.forEach(it=>{
+    it.addEventListener('click', ()=>{
+      it.classList.toggle('done');
+      const box = it.querySelector('.box');
+      box.textContent = it.classList.contains('done') ? '✓' : '';
+      const allDone = [...chkItems].every(x=>x.classList.contains('done'));
+      document.getElementById('chk-done-msg').classList.toggle('show', allDone);
+    });
+  });
+</script>
+
+<!-- ===== Firebase 即時互動（B 層）：文字雲 + 投票 ===== -->
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+  import {
+    getFirestore, collection, addDoc, onSnapshot, serverTimestamp,
+    query, orderBy, doc, setDoc
+  } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBxLj3q_my1B_Lwb9klanAxo2i7-HvFSro",
+    authDomain: "stanley-brain.firebaseapp.com",
+    projectId: "stanley-brain",
+    storageBucket: "stanley-brain.firebasestorage.app",
+    messagingSenderId: "1080278210812",
+    appId: "1:1080278210812:web:c3b0ab03cc64bf28ec1f79"
+  };
+  const app = initializeApp(firebaseConfig);
+  const fdb = getFirestore(app);
+
+  /* ---- 文字雲 ---- */
+  const wordsRef = collection(fdb, 'obsidian_daily3_wordcloud');
+  const COLORS = ['#4fc3f7','#e8643a','#ffb74d','#81c784','#ce93d8','#80deea','#f48fb1'];
+  let wcData = [];
+
+  window.wcSubmit = async function() {
+    const input = document.getElementById('wc-input');
+    const word = input.value.trim();
+    if (!word) return;
+    const btn = document.getElementById('wc-btn');
+    btn.disabled = true;
+    try { await addDoc(wordsRef, { word, created_at: serverTimestamp() }); input.value=''; }
+    catch(e){ console.error(e); }
+    finally { btn.disabled = false; }
+  };
+  document.getElementById('wc-input')?.addEventListener('keypress', e=>{ if(e.key==='Enter') window.wcSubmit(); });
+  document.getElementById('wc-btn')?.addEventListener('click', window.wcSubmit);
+
+  onSnapshot(query(wordsRef, orderBy('created_at','asc')), snap=>{
+    const words=[]; snap.forEach(d=>words.push(d.data().word));
+    const counts={}; words.forEach(w=>counts[w]=(counts[w]||0)+1);
+    wcData = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+    document.getElementById('wc-total').textContent = words.length;
+    document.getElementById('wc-unique').textContent = wcData.length;
+    const listEl=document.getElementById('wc-list');
+    listEl.innerHTML = wcData.slice(0,12).map(([w,c])=>
+      `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+        <span>${w}</span><span style="color:var(--accent);font-weight:700;">${c}</span></div>`).join('')
+      || '<div style="color:#555;padding:8px 0;">尚無資料</div>';
+    const empty=document.getElementById('wc-empty');
+    if(empty) empty.style.display = wcData.length>0 ? 'none' : '';
+    drawWordCloud();
+  });
+  function drawWordCloud(){
+    const canvas=document.getElementById('wc-canvas');
+    if(!canvas || typeof WordCloud==='undefined') return;
+    const rect=canvas.getBoundingClientRect();
+    if(rect.width<10||rect.height<10) return;
+    canvas.width=rect.width; canvas.height=rect.height;
+    if(wcData.length===0) return;
+    const maxCount=wcData[0][1];
+    WordCloud(canvas,{
+      list: wcData.map(([w,c])=>[w, Math.max(18, Math.round((c/maxCount)*76))]),
+      gridSize:6, weightFactor:1,
+      fontFamily:'"Microsoft JhengHei","Noto Sans TC",sans-serif',
+      color:()=>COLORS[Math.floor(Math.random()*COLORS.length)],
+      backgroundColor:'transparent', rotateRatio:0.3, shuffle:true,
+    });
+  }
+
+  /* ---- 投票 ---- */
+  const OPTIONS = [
+    { id:'a', label:'① 書籤面板' },
+    { id:'b', label:'② 儲存搜尋' },
+    { id:'c', label:'③ 大綱 + 預覽' },
+  ];
+  const pollRef = doc(fdb, 'obsidian_daily3_poll', 'results');
+  const userId = 'user_' + Math.random().toString(36).slice(2,9);
+  let myVote = null;
+
+  const container = document.getElementById('poll-options');
+  OPTIONS.forEach(opt=>{
+    const btn=document.createElement('button');
+    btn.id=`poll-btn-${opt.id}`;
+    btn.innerHTML=`<div style="display:flex;align-items:center;gap:12px;">
+      <span style="flex:0 0 24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,0.3);
+        display:flex;align-items:center;justify-content:center;font-size:12px;" id="poll-check-${opt.id}"></span>
+      <span style="flex:1;text-align:left;">${opt.label}</span>
+      <span style="flex:0 0 120px;height:8px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden;">
+        <div id="poll-bar-${opt.id}" style="height:100%;width:0;background:var(--accent2);border-radius:4px;transition:width 0.4s;"></div></span>
+      <span id="poll-pct-${opt.id}" style="flex:0 0 36px;text-align:right;font-size:0.75em;color:#888;">0%</span>
+    </div>`;
+    btn.style.cssText=`width:100%;padding:12px 16px;background:rgba(255,255,255,0.06);
+      border:1px solid rgba(255,255,255,0.12);border-radius:10px;color:#fff;
+      font-size:0.48em;cursor:pointer;font-family:inherit;text-align:left;`;
+    btn.onclick=()=>vote(opt.id);
+    container.appendChild(btn);
+  });
+  async function vote(optId){
+    myVote=optId;
+    const data={}; data[`votes.${userId}`]=optId; data.updated_at=serverTimestamp();
+    await setDoc(pollRef, data, { merge:true });
+  }
+  onSnapshot(pollRef, snap=>{
+    const data=snap.data()||{}; const votes=data.votes||{};
+    const counts={}; OPTIONS.forEach(o=>counts[o.id]=0);
+    Object.values(votes).forEach(v=>{ if(counts[v]!==undefined) counts[v]++; });
+    const total=Object.values(counts).reduce((a,b)=>a+b,0);
+    document.getElementById('poll-total').textContent=total;
+    OPTIONS.forEach(opt=>{
+      const pct=total>0?Math.round((counts[opt.id]/total)*100):0;
+      document.getElementById(`poll-bar-${opt.id}`).style.width=pct+'%';
+      document.getElementById(`poll-pct-${opt.id}`).textContent=pct+'%';
+      const check=document.getElementById(`poll-check-${opt.id}`);
+      if(myVote===opt.id){ check.textContent='✓'; check.style.background='var(--accent2)'; check.style.borderColor='var(--accent2)'; }
+    });
+  });
+
+  /* ---- 切頁重繪文字雲 ---- */
+  Reveal.on('slidechanged', e=>{ if(e.currentSlide?.id==='slide-wordcloud') setTimeout(drawWordCloud,160); });
+</script>
+
+</body>
+</html>
